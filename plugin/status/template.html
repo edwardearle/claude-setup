@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Work status</title>
+<style>
+  :root {
+    --bg: #f7f6f3; --surface: #ffffff; --ink: #1f1e1c; --muted: #6b6862; --faint: #a19d96;
+    --line: #e4e1db; --accent: #2f5d8a; --accent-soft: #e6eef6;
+    --done: #2e7d4f; --done-soft: #e3f1e8; --active: #b8651b; --active-soft: #fbeedd;
+    --todo: #8a867f; --todo-soft: #efede9; --alert: #b3261e; --alert-soft: #fbe5e3;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161514; --surface: #1f1e1c; --ink: #ecebe8; --muted: #a8a49d; --faint: #6f6b65;
+      --line: #33312e; --accent: #8db8e3; --accent-soft: #1f2d3b;
+      --done: #7cc99b; --done-soft: #1c2f23; --active: #f0a85e; --active-soft: #382817;
+      --todo: #a19d96; --todo-soft: #2a2826; --alert: #f2a097; --alert-soft: #3a1d1a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: .88em; background: var(--todo-soft); padding: .05em .35em; border-radius: 4px; }
+  nav.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  nav.top .inner { max-width: 980px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; }
+  nav.top .repo { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 14px; }
+  nav.top .repo strong { color: var(--ink); font-size: 15px; margin-right: 6px; }
+  nav.top .links { display: flex; gap: 16px; white-space: nowrap; }
+  nav.top a { color: var(--muted); font-size: 14px; }
+  @media (max-width: 760px) {
+    nav.top .repo { flex-basis: 100%; }
+    nav.top .links { gap: 12px; overflow-x: auto; scrollbar-width: none; }
+    nav.top .links::-webkit-scrollbar { display: none; }
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 80px; }
+  section { margin-top: 36px; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .stale { color: var(--alert); }
+
+  .goal-label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .goal { font-size: 26px; font-weight: 650; line-height: 1.25; margin: 2px 0 10px; }
+  .trail { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 14px 0 4px; }
+  .trail a, .trail span.step { padding: 3px 10px; border-radius: 999px; background: var(--todo-soft); color: var(--ink); font-size: 14px; }
+  .trail .here { background: var(--active-soft); color: var(--active); font-weight: 600; }
+  .trail a.current { background: var(--accent); color: var(--surface); font-weight: 650; font-size: 15px; padding: 5px 14px; box-shadow: 0 1px 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .trail a.current:hover { text-decoration: none; filter: brightness(1.08); }
+  .trail .sep { color: var(--faint); }
+  .needs { margin-top: 16px; padding: 10px 14px; border-radius: 8px; background: var(--done-soft); color: var(--done); font-weight: 500; }
+  .needs.waiting { background: var(--alert-soft); color: var(--alert); }
+
+  .meters { display: grid; grid-template-columns: repeat(var(--count), 1fr); gap: 12px; margin-top: 16px; }
+  @media (max-width: 860px) { .meters { grid-template-columns: repeat(min(var(--count), 2), 1fr); } }
+  @media (max-width: 420px) { .meters { grid-template-columns: 1fr; } }
+  .meter { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .meter .label { font-size: 13px; color: var(--muted); }
+  .meter .value { font-size: 20px; font-weight: 650; margin: 2px 0 8px; }
+  .meter .value small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .bar { height: 6px; border-radius: 3px; background: var(--todo-soft); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--done); border-radius: 3px; }
+
+  .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--todo-soft); color: var(--todo); white-space: nowrap; font-weight: 500; }
+  .chip.done { background: var(--done-soft); color: var(--done); }
+  .chip.active { background: var(--active-soft); color: var(--active); }
+  .chip.alert { background: var(--alert-soft); color: var(--alert); }
+  .chip.info { background: var(--accent-soft); color: var(--accent); }
+
+  .tree ul { list-style: none; margin: 0; padding-left: 20px; border-left: 1px solid var(--line); }
+  .tree > ul { padding-left: 0; border: 0; }
+  .tree li { margin: 0; }
+  .tree .row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 5px 8px; border-radius: 6px; }
+  .tree .row.here { background: var(--active-soft); }
+  .tree .row.closed .title { color: var(--muted); }
+  .tree .num { color: var(--faint); font-variant-numeric: tabular-nums; font-size: 13px; min-width: 38px; }
+  .tree .title { flex: 1 1 260px; }
+  .tree details > summary { list-style: none; cursor: pointer; }
+  .tree details > summary::-webkit-details-marker { display: none; }
+  .tree details > summary .num::before { content: "▸ "; }
+  .tree details[open] > summary .num::before { content: "▾ "; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--active); }
+  .dot.closed { background: var(--done); }
+  .tree-filter { margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+  .tree-filter label { cursor: pointer; }
+  .hide-closed .row.closed:not(.keep) { display: none; }
+
+  .slices { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+  .slices li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+  .slices li.active { border-color: var(--active); background: var(--active-soft); }
+  .slices .n { font-weight: 650; color: var(--muted); }
+  .slices .specs { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .prose p { margin: .5em 0; }
+  .prose ul, .prose ol { margin: .4em 0; padding-left: 22px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 14px; }
+  .kv dt { color: var(--muted); font-size: 13px; padding-top: 2px; }
+  .kv dd { margin: 0; }
+
+  .phases { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .phase { flex: 1 1 120px; display: block; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .phase:hover { text-decoration: none; border-color: var(--accent); }
+  .phase .p-num { font-size: 12px; color: var(--muted); }
+  .phase .p-name { font-weight: 600; }
+  .phase .p-gloss { font-size: 12px; color: var(--muted); line-height: 1.35; }
+  .phase .bar { margin-top: 8px; }
+  .phase.done { border-color: color-mix(in srgb, var(--done) 40%, var(--line)); }
+  .phase.active, .phase.at-gate { border-color: var(--active); background: var(--active-soft); }
+  .phase.skipped { opacity: .55; }
+
+  .md { overflow-wrap: anywhere; }
+  .md h1 { font-size: 22px; margin: 0 0 8px; }
+  .md h2 { font-size: 17px; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 26px 0 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+  .md h3 { font-size: 15px; margin: 18px 0 6px; }
+  .md :target { background: var(--active-soft); border-radius: 4px; }
+  .md ul, .md ol { padding-left: 22px; }
+  .md li.task { list-style: none; margin-left: -22px; }
+  .md li.task input { margin-right: 8px; }
+  .md table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  .md th, .md td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  .md blockquote { margin: 8px 0; padding: 2px 12px; border-left: 3px solid var(--line); color: var(--muted); }
+  .md hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+  .md pre { background: var(--todo-soft); padding: 10px 12px; border-radius: 6px; overflow-x: auto; }
+  .md pre code { background: none; padding: 0; }
+  .collapsible { position: relative; max-height: 420px; overflow: hidden; }
+  .collapsible.open { max-height: none; }
+  .collapsible:not(.open)::after { content: ""; position: absolute; inset: auto 0 0 0; height: 80px; background: linear-gradient(transparent, var(--surface)); }
+  button.more { margin-top: 10px; background: none; border: 1px solid var(--line); color: var(--accent); border-radius: 6px; padding: 5px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+
+  .log { list-style: none; padding: 0; margin: 0; }
+  .log li { padding: 10px 0; border-top: 1px solid var(--line); }
+  .log li:first-child { border-top: 0; }
+  .log .when { font-size: 12px; color: var(--muted); }
+  .log details summary { cursor: pointer; }
+  .log details .md { margin-top: 8px; font-size: 14px; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .commits { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+  .commits li { padding: 3px 0; }
+  .commits code { margin-right: 6px; }
+  .empty { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<nav class="top"><div class="inner" id="nav"></div></nav>
+<main id="app"></main>
+<script>
+const STATUS = /*STATUS_DATA*/null;
+
+const PHASE_GLOSS = {
+  setup: 'Install and check the suite passes before starting',
+  'regression backfill': 'Pin today’s behaviour with tests before changing it',
+  red: 'Write the tests for the new behaviour; they fail for now',
+  green: 'Write the code that makes those tests pass',
+  refactor: 'Tidy the new code without changing what it does',
+  document: 'Mark the specs done and update the guides',
+  verify: 'Full checks, an independent review, then wrap up',
+};
+const PHASE_STATE = { done: ['Done', 'done'], active: ['In progress', 'active'], 'at-gate': ['Waiting for you', 'alert'], todo: ['To do', ''], skipped: ['Skipped', ''] };
+const SLICE_STATE = { done: ['Done', 'done'], active: ['In progress', 'active'], todo: ['To do', ''], unknown: ['Not tracked', ''] };
+const SECTION_IDS = ['overview', 'issue', 'slices', 'tree', 'plan', 'decisions', 'branch'];
+const usedIds = new Set(SECTION_IDS);
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const issueUrl = (n, repo = STATUS.repo.nameWithOwner) => `https://github.com/${repo}/issues/${n}`;
+const chip = ([label, cls]) => `<span class="chip ${cls}">${esc(label)}</span>`;
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const bar = (a, b) => `<div class="bar"><i style="width:${pct(a, b)}%"></i></div>`;
+const LIST_ITEM = /^(\s*)([-*+]|(\d+)[.)])\s+(.*)$/;
+const TABLE_RULE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
+const FENCE = /^\s*(```|~~~)/;
+
+function uniqueId(base) {
+  let id = base, n = 2;
+  while (usedIds.has(id)) id = `${base}-${n++}`;
+  usedIds.add(id);
+  return id;
+}
+
+// Untrusted text (issue comments, plan text) may carry javascript: or data: links; only these schemes become anchors.
+function safeHref(url) {
+  const raw = url.replace(/&amp;/g, '&');
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(raw)?.[1].toLowerCase();
+  if (scheme) return ['http', 'https', 'mailto'].includes(scheme) ? url : null;
+  return /^[\w./#?-]/.test(raw) ? url : null;
+}
+
+function inline(text) {
+  const stash = [];
+  const keep = html => `\u0000${stash.push(html) - 1}\u0000`;
+  let html = esc(text);
+  html = html.replace(/`([^`]+)`/g, (_, c) => keep(`<code>${c}</code>`));
+  html = html.replace(/!?\[([^\]]+)\]\(([^()\s]+(?:\([^()\s]*\)[^()\s]*)*)\)/g, (_, label, url) => {
+    const href = safeHref(url);
+    return href ? keep(`<a href="${href}">${label}</a>`) : label;
+  });
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+  html = html.replace(/(^|[\s(])([\w.-]+\/[\w.-]+)#(\d+)\b/g, (_, pre, repo, n) => `${pre}${keep(`<a href="${issueUrl(n, repo)}">${repo}#${n}</a>`)}`);
+  html = html.replace(/(^|[\s(,])#(\d+)\b/g, (_, pre, n) => `${pre}<a href="${issueUrl(n)}">#${n}</a>`);
+  let previous;
+  do { previous = html; html = html.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[i]); } while (html !== previous);
+  return html;
+}
+
+function markdown(source, idPrefix) {
+  const lines = String(source ?? '').replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (FENCE.test(line)) {
+      const fence = FENCE.exec(line)[1];
+      const code = [];
+      for (i++; i < lines.length && !lines[i].trim().startsWith(fence); i++) code.push(lines[i]);
+      out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`); i++; continue;
+    }
+    const heading = /^(#{1,6})\s+(.+?)\s*#*$/.exec(line);
+    if (heading) {
+      const level = Math.min(heading[1].length, 4);
+      out.push(`<h${level} id="${uniqueId(idPrefix + slug(heading[2]))}">${inline(heading[2])}</h${level}>`); i++; continue;
+    }
+    if (RULE.test(line)) { out.push('<hr>'); i++; continue; }
+    if (/^\s*>/.test(line)) {
+      const quoted = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) quoted.push(lines[i++].replace(/^\s*>\s?/, ''));
+      out.push(`<blockquote>${markdown(quoted.join('\n'), idPrefix)}</blockquote>`); continue;
+    }
+    if (line.includes('|') && TABLE_RULE.test(lines[i + 1] ?? '')) {
+      const cells = l => l.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+      const head = cells(line); i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|')) rows.push(cells(lines[i++]));
+      out.push(`<table><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      continue;
+    }
+    if (LIST_ITEM.test(line)) {
+      const items = [];
+      while (i < lines.length) {
+        const item = LIST_ITEM.exec(lines[i]);
+        if (item) { items.push({ indent: item[1].length, ordered: item[3] != null, start: Number(item[3] ?? 1), text: item[4] }); i++; continue; }
+        if (!lines[i].trim()) {
+          let next = i;
+          while (next < lines.length && !lines[next].trim()) next++;
+          if (next < lines.length && (LIST_ITEM.test(lines[next]) || /^\s{2,}\S/.test(lines[next]))) { i = next; continue; }
+          break;
+        }
+        if (/^\s{2,}\S/.test(lines[i])) {
+          if (!FENCE.test(lines[i])) items[items.length - 1].text += ' ' + lines[i].trim();
+          i++; continue;
+        }
+        break;
+      }
+      out.push(list(items));
+      continue;
+    }
+    if (!line.trim()) { i++; continue; }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|~~~|\s*>|\s*([-*+]|\d+[.)])\s)/.test(lines[i]) && !RULE.test(lines[i])) para.push(lines[i++]);
+    if (!para.length) para.push(lines[i++]);
+    const fields = para.every(l => /^[A-Z][\w ]{0,20}:(\s|$)/.test(l));
+    out.push(`<p>${para.map(inline).join(fields ? '<br>' : ' ')}</p>`);
+  }
+  return out.join('\n');
+}
+
+function list(items) {
+  let i = 0;
+  const level = (minIndent) => {
+    let html = '';
+    while (i < items.length && items[i].indent >= minIndent) {
+      const first = items[i];
+      const tag = first.ordered ? 'ol' : 'ul';
+      html += `<${tag}${first.ordered && first.start !== 1 ? ` start="${first.start}"` : ''}>`;
+      while (i < items.length && items[i].indent === first.indent && items[i].ordered === first.ordered) {
+        const item = items[i++];
+        const children = i < items.length && items[i].indent > first.indent ? level(items[i].indent) : '';
+        const task = /^\[( |x|X)\]\s*(.*)$/.exec(item.text);
+        html += task
+          ? `<li class="task"><input type="checkbox" disabled ${task[1] !== ' ' ? 'checked' : ''}>${inline(task[2])}${children}</li>`
+          : `<li>${inline(item.text)}${children}</li>`;
+      }
+      html += `</${tag}>`;
+    }
+    return html;
+  };
+  return level(0);
+}
+
+function ago(iso) {
+  const minutes = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.round(hours / 24)} days ago`;
+}
+
+function phaseParts(phase) {
+  const name = phase.title.replace(/^Phase \d+:\s*/, '');
+  return { label: phase.number == null ? '' : `Phase ${phase.number}`, name, gloss: PHASE_GLOSS[name.toLowerCase()] ?? '' };
+}
+
+const keyOf = node => `${node.repository?.nameWithOwner ?? STATUS.repo.nameWithOwner}#${node.number}`;
+
+function pathTo(node, key, path = []) {
+  if (keyOf(node) === key) return [...path, key];
+  for (const child of node.children ?? []) {
+    const found = pathTo(child, key, [...path, keyOf(node)]);
+    if (found) return found;
+  }
+  return null;
+}
+
+function findNode(node, key) {
+  if (!node) return null;
+  if (keyOf(node) === key) return node;
+  for (const child of node.children ?? []) { const f = findNode(child, key); if (f) return f; }
+  return null;
+}
+
+function currentPlan() {
+  return STATUS.plans.find(p => p.file === STATUS.currentPlan) ?? null;
+}
+
+// ---------- sections ----------
+
+function renderNav() {
+  const plan = currentPlan();
+  const links = [
+    `<a href="#overview">Overview</a>`,
+    STATUS.issue ? `<a href="#issue">This issue</a>` : '',
+    STATUS.tree ? `<a href="#tree">Work tree</a>` : '',
+    plan ? `<a href="#plan">Plan</a>` : '',
+    `<a href="#decisions">Decisions</a>`, `<a href="#branch">Branch</a>`,
+  ].join('');
+  const issue = STATUS.issue ? `<strong>#${STATUS.issue.number}</strong>` : '';
+  const repo = [STATUS.repo.nameWithOwner, STATUS.repo.branch || '(detached)'].filter(Boolean);
+  document.getElementById('nav').innerHTML =
+    `<span class="repo" title="${esc(repo.join(' · '))}">${issue}${esc(repo[0])}${repo[1] ? ` · <code>${esc(repo[1])}</code>` : ''}</span><span class="links">${links}</span>`;
+}
+
+function renderOverview() {
+  const o = STATUS.orientation;
+  const generated = new Date(STATUS.generatedAt);
+  const stale = Date.now() - generated > 24 * 3600 * 1000;
+  const meta = `<p class="meta ${stale ? 'stale' : ''}">Built ${ago(STATUS.generatedAt)} (${generated.toLocaleString()}) from <code>${esc(STATUS.branchState.head ?? 'no commit')}</code>${stale ? ' — this may be out of date' : ''}</p>`;
+  const warnings = (STATUS.warnings ?? []).length
+    ? `<div class="needs waiting" style="margin-top:12px">Partial page: ${STATUS.warnings.map(esc).join('; ')}</div>` : '';
+  if (!o.goal) return `<section id="overview"><div class="card"><p>No issue found for this branch.</p>${warnings}${meta}</div></section>`;
+
+  const trail = [];
+  for (const a of STATUS.ancestors) trail.push(`<a href="${a.url}">#${a.number} ${esc(a.title)}</a>`);
+  o.where.forEach((w, i) => {
+    const cls = w.anchor === 'issue' ? 'current' : i === o.where.length - 1 ? 'here' : '';
+    trail.push(`<a class="${cls}" href="#${w.anchor}">${esc(w.label)}</a>`);
+  });
+  const needs = o.needs.length
+    ? `<div class="needs waiting">Needs you${o.needs.length === 1 ? `: ${inline(o.needs[0])}` : `<ul style="margin:6px 0 0;padding-left:20px">${o.needs.map(n => `<li>${inline(n)}</li>`).join('')}</ul>`}</div>`
+    : `<div class="needs">Nothing needs you right now.</div>`;
+
+  return `<section id="overview" style="margin-top:8px"><div class="card">
+    <div class="goal-label">The goal</div>
+    <div class="goal"><a href="${o.goal.url}" style="color:inherit">${esc(o.goal.text)}</a> <span class="meta">#${o.goal.number}</span></div>
+    ${o.goal.outcome ? `<details><summary class="meta">What done looks like</summary><div class="prose">${markdown(o.goal.outcome, 'goal-')}</div></details>` : ''}
+    <div class="goal-label" style="margin-top:16px">Where we are</div>
+    <div class="trail">${trail.join('<span class="sep">›</span>')}</div>
+    ${needs}${warnings}
+    ${meta}
+  </div>${renderMeters()}</section>`;
+}
+
+function renderMeters() {
+  const meters = [];
+  const top = STATUS.tree;
+  if (top?.subIssuesSummary?.total) {
+    const s = top.subIssuesSummary;
+    meters.push(meter(`Goal: #${top.number}`, s.completed, s.total, 'sub-issues closed'));
+  }
+  const parent = STATUS.ancestors.at(-1);
+  const parentNode = parent && findNode(STATUS.tree, keyOf(parent));
+  if (parentNode && parentNode !== top && parentNode.subIssuesSummary?.total) {
+    const s = parentNode.subIssuesSummary;
+    meters.push(meter(`Stage: #${parentNode.number}`, s.completed, s.total, 'sub-issues closed'));
+  }
+  const slices = STATUS.issue?.slices ?? [];
+  if (slices.length) meters.push(meter(`This issue: #${STATUS.issue.number}`, slices.filter(s => s.state === 'done').length, slices.length, 'slices done'));
+  const plan = currentPlan();
+  if (plan) {
+    const phases = plan.phases.filter(p => p.number != null && p.number > 0 && p.state !== 'skipped');
+    meters.push(meter('This slice', phases.filter(p => p.state === 'done').length, phases.length, 'plan phases done'));
+  }
+  return meters.length ? `<div class="meters" style="--count:${meters.length}">${meters.join('')}</div>` : '';
+}
+
+function meter(label, done, total, unit) {
+  return `<div class="meter"><div class="label">${esc(label)}</div><div class="value">${done} of ${total} <small>${esc(unit)}</small></div>${bar(done, total)}</div>`;
+}
+
+function renderTree() {
+  if (!STATUS.tree) return '';
+  const hereKey = STATUS.issue ? keyOf(STATUS.issue) : null;
+  const path = new Set(pathTo(STATUS.tree, hereKey) ?? []);
+  const row = (node) => {
+    const closed = node.state === 'CLOSED';
+    const key = keyOf(node);
+    const here = key === hereKey;
+    const bits = [];
+    if (node.design?.readiness && !closed) {
+      const ready = /^ready/i.test(node.design.readiness);
+      bits.push(chip([ready ? 'designed' : 'needs design', ready ? 'info' : 'alert']));
+    }
+    if (node.subIssuesSummary?.total) bits.push(chip([`${node.subIssuesSummary.completed}/${node.subIssuesSummary.total} done`, '']));
+    for (const pr of node.prs ?? []) bits.push(`<a class="chip ${pr.state === 'MERGED' ? 'done' : pr.state === 'OPEN' ? 'active' : ''}" href="${pr.url}">PR ${pr.number} ${pr.state.toLowerCase()}</a>`);
+    for (const wt of node.worktrees ?? []) bits.push(`<span class="chip active" title="${esc(wt.path)}">worktree${wt.current ? ' (this one)' : ''}</span>`);
+    if (here) bits.push(chip(['you are here', 'active']));
+    const otherRepo = node.repository?.nameWithOwner !== STATUS.repo.nameWithOwner;
+    const ref = otherRepo ? `${node.repository.nameWithOwner}#${node.number}` : `#${node.number}`;
+    return `<div class="row ${closed ? 'closed' : ''} ${here ? 'here' : ''} ${path.has(key) ? 'keep' : ''}">
+      <span class="dot ${closed ? 'closed' : ''}"></span><span class="num">${esc(ref)}</span>
+      <a class="title" href="${node.url}">${esc(node.title)}</a>${bits.join('')}</div>`;
+  };
+  const item = (node) => {
+    if (!node.children?.length) return `<li>${row(node)}</li>`;
+    const open = path.has(keyOf(node)) ? 'open' : '';
+    return `<li><details ${open}><summary>${row(node)}</summary><ul>${node.children.map(item).join('')}</ul></details></li>`;
+  };
+  return `<section id="tree"><h2>Work tree</h2><div class="card tree" id="tree-card">
+    <div class="tree-filter"><label><input type="checkbox" id="hide-closed"> Hide closed issues</label></div>
+    <ul>${item(STATUS.tree)}</ul></div></section>`;
+}
+
+function renderIssue() {
+  const issue = STATUS.issue;
+  if (!issue) return '';
+  const d = issue.design ?? {};
+  const slices = issue.slices ?? [];
+  const sliceList = slices.length ? `<ol class="slices" id="slices">${slices.map(s => `
+    <li class="${s.state}"><span class="n">${s.number}</span>
+      <div><div>${inline(s.title)}</div>
+      <div class="specs">${s.specs.map(sp => `<code>${esc(sp.id)}</code> ${esc(sp.status)}`).join(' · ')}</div></div>
+      ${chip(SLICE_STATE[s.state] ?? [s.state, ''])}</li>`).join('')}</ol>` : '';
+  return `<section id="issue"><h2>This issue</h2><div class="card">
+    <div style="font-size:18px;font-weight:650"><a href="${issue.url}" style="color:inherit">#${issue.number} ${esc(issue.title)}</a></div>
+    <dl class="kv" style="margin-top:12px">
+      ${d.problem ? `<dt>Problem</dt><dd class="prose">${markdown(d.problem, 'problem-')}</dd>` : ''}
+      ${d.outcome ? `<dt>Done when</dt><dd class="prose">${markdown(d.outcome, 'outcome-')}</dd>` : ''}
+    </dl>
+    ${slices.length ? `<div class="goal-label" style="margin-top:16px">Slices</div>${sliceList}` : ''}
+  </div></section>`;
+}
+
+function renderPlan() {
+  const plan = currentPlan();
+  if (!plan) return `<section id="plan"><h2>Plan</h2><div class="card empty">No plan on this branch yet.</div></section>`;
+  const phases = plan.phases.map(p => {
+    const { label, name, gloss } = phaseParts(p);
+    return `<a class="phase ${p.state}" href="#plan-${p.anchor}">
+      <div class="p-num">${esc(label)} ${chip(PHASE_STATE[p.state] ?? [p.state, ''])}</div>
+      <div class="p-name">${esc(name)}</div><div class="p-gloss">${esc(gloss)}</div>
+      ${p.total ? bar(p.done, p.total) : ''}</a>`;
+  }).join('');
+  const now = plan.state.currentPhase ? `<p class="meta" style="margin:-8px 0 14px">Plan says: current phase ${inline(plan.state.currentPhase)}</p>` : '';
+  return `<section id="plan"><h2>Plan <span class="meta" style="text-transform:none;letter-spacing:0">· <code>${esc(plan.file)}</code>${plan.state.updated ? ` · updated ${esc(plan.state.updated)}` : ''}</span></h2>
+    <div class="phases">${phases}</div>${now}
+    <div class="card"><div class="md collapsible" id="plan-body">${markdown(plan.markdown, 'plan-')}</div>
+    <button class="more" data-target="plan-body">Show the whole plan</button></div></section>`;
+}
+
+function renderDecisions() {
+  const plan = currentPlan();
+  const blocks = [];
+  if (plan?.decisions.length) blocks.push(`<div class="card"><div class="goal-label">Decided in the plan</div><div class="md"><ul>${plan.decisions.map(d => `<li>${markdown(d, 'decision-').replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ul></div></div>`);
+  if (plan?.deviations.length) blocks.push(`<div class="card"><div class="goal-label">Departures from the plan</div><div class="md"><ul>${plan.deviations.map(d => `<li>${inline(d)}</li>`).join('')}</ul></div></div>`);
+  const comments = [...STATUS.ancestors, STATUS.issue].filter(Boolean)
+    .flatMap(i => (i.comments ?? []).map(c => ({ ...c, issue: i.number, repo: i.repository?.nameWithOwner })))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  if (comments.length) blocks.push(`<div class="card"><div class="goal-label">On the issues, newest first</div><ul class="log">${comments.map((c, index) => `
+    <li><div class="when">${new Date(c.date).toLocaleDateString()} · <a href="${issueUrl(c.issue, c.repo)}">#${c.issue}</a> · <a href="${c.url}">open on GitHub</a></div>
+    <details><summary>${inline(c.headline.length > 180 ? c.headline.slice(0, 180) + '…' : c.headline)}</summary><div class="md">${markdown(c.body, `comment-${index + 1}-`)}</div></details></li>`).join('')}</ul></div>`);
+  return `<section id="decisions"><h2>Decisions</h2><div style="display:grid;gap:12px">${blocks.join('') || '<div class="card empty">Nothing recorded yet.</div>'}</div></section>`;
+}
+
+function renderBranch() {
+  const b = STATUS.branchState;
+  const prs = STATUS.prs ?? [];
+  const ahead = b.ahead == null
+    ? 'Could not compare with the default branch.'
+    : `${b.ahead} commit${b.ahead === 1 ? '' : 's'} ahead of <code>${esc(b.base)}</code>${b.ahead > b.commits.length ? ` (latest ${b.commits.length} shown)` : ''}`;
+  return `<section id="branch"><h2>Branch and worktrees</h2><div class="cols">
+    <div class="card"><div class="goal-label">This branch</div>
+      <p><code>${esc(STATUS.repo.branch || '(detached)')}</code> ${b.pushed ? chip(['pushed', 'done']) : chip(['not pushed', 'active'])}</p>
+      <div class="meta">${ahead}</div>
+      <ul class="commits">${b.commits.map(c => `<li><code>${esc(c.sha)}</code>${esc(c.subject)}</li>`).join('')}</ul>
+      ${b.uncommitted.length ? `<div class="meta" style="margin-top:10px">Uncommitted</div><ul class="commits">${b.uncommitted.map(u => `<li><code>${esc(u.state)}</code>${esc(u.path)}</li>`).join('')}</ul>` : '<p class="meta">No uncommitted changes.</p>'}
+    </div>
+    <div class="card"><div class="goal-label">Pull requests for this issue</div>
+      ${prs.length ? `<ul class="commits">${prs.map(p => `<li><a href="${p.url}">#${p.number}</a> ${chip([p.state.toLowerCase(), p.state === 'MERGED' ? 'done' : p.state === 'OPEN' ? 'active' : ''])} ${esc(p.title)}</li>`).join('')}</ul>` : '<p class="empty">None yet.</p>'}
+      <div class="goal-label" style="margin-top:14px">Worktrees in this clone</div>
+      <ul class="commits">${STATUS.worktrees.map(w => `<li>${w.issue ? `<a href="${issueUrl(w.issue)}">#${w.issue}</a> ` : ''}<code>${esc(w.branch ?? '(detached)')}</code>${w.current ? ' ' + chip(['this one', 'active']) : ''}</li>`).join('')}</ul>
+    </div></div></section>`;
+}
+
+function render() {
+  if (!STATUS) { document.getElementById('app').innerHTML = '<p>No status data.</p>'; return; }
+  document.title = STATUS.issue ? `#${STATUS.issue.number} status` : 'Work status';
+  renderNav();
+  document.getElementById('app').innerHTML = [renderOverview(), renderIssue(), renderTree(), renderPlan(), renderDecisions(), renderBranch()].join('');
+
+  document.querySelectorAll('button.more').forEach(btn => btn.addEventListener('click', () => {
+    const target = document.getElementById(btn.dataset.target);
+    target.classList.toggle('open');
+    btn.textContent = target.classList.contains('open') ? 'Show less' : 'Show the whole plan';
+  }));
+  const hide = document.getElementById('hide-closed');
+  if (hide) hide.addEventListener('change', () => document.getElementById('tree-card').classList.toggle('hide-closed', hide.checked));
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link && link.getAttribute('href') === location.hash) { event.preventDefault(); goToHash(); }
+  });
+  goToHash();
+}
+
+function goToHash() {
+  let id;
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+  const target = id && document.getElementById(id);
+  if (!target) return;
+  const collapsed = target.closest('.collapsible');
+  if (collapsed && id !== 'plan') {
+    collapsed.classList.add('open');
+    collapsed.parentElement.querySelector('button.more').textContent = 'Show less';
+  }
+  for (let details = target.closest('details'); details; details = details.parentElement.closest('details')) details.open = true;
+  target.scrollIntoView({ behavior: 'instant' });
+}
+
+window.addEventListener('hashchange', goToHash);
+render();
+</script>
+</body>
+</html>

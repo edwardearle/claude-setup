@@ -5,7 +5,7 @@ An issue is ready when every item below is `ready`, or `deferred` with a reason 
 | Item | Ready when |
 |------|------------|
 | **Problem** | It says who has the problem, what it costs them today, and why it matters now. |
-| **Outcome** | It says what is true when the work is done and how anyone would tell, in terms a user or operator would recognise. Not "implement X". |
+| **Outcome** | It says what is true when the work is done and how anyone would tell, in terms a user or operator would recognise. Not "implement X". The `Goal:` line puts it in one sentence with no technical terms; it heads the status page and every hand-over. |
 | **Scope** | What is in, what is out, and what is adjacent and deliberately left alone. |
 | **Approach** | Which parts of the system change, at the level of components and boundaries. Any new external call, new service, schema change, or auth change is named. Where there was a real choice, the options and the reason for this one. |
 | **Interface** | For user-facing work: the design exists, uses the design system, and covers the states below. For work with no user-facing change: say so, and the item is ready. |
@@ -50,6 +50,7 @@ The skill owns one section at the end of the issue body, between markers, and re
 
 Readiness: ready | not ready (2 gaps)
 Assessed: 2026-09-23
+Goal: People who forget their password can get back in without contacting support.
 
 **Problem.** ...
 **Outcome.** ...
