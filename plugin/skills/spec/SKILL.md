@@ -18,7 +18,7 @@ A spec answers "what should the system do, and how will we know?" It never answe
 3. **Learn the current behaviour.** Read the area guide (`specs/<area>/README.md`) if there is one, then enough code and tests to know what the system does today in this area. Use a subagent if it means reading more than a handful of files. Do not read the whole codebase.
 4. **Draft.** Fill the template. Every scenario gets a stable kebab-case name that will appear in test titles, so name for the behaviour (`wrong-password`), not the outcome (`shows-error`). Cover the happy path, each failure mode, boundaries, and any non-functional constraint that matters (latency, accessibility, data retention). Note what is explicitly out of scope.
 5. **Ask once.** Gather every question the draft raised and put them to the user in a single `AskUserQuestion` call with concrete options. Unanswered items go in `## Open questions`, and the spec stays `draft`.
-6. **Present.** Show the spec. On approval set `status: accepted` and offer `/flow:plan <spec-id>`. Do not plan or implement in this skill.
+6. **Present.** Show the spec. On approval set `status: accepted`, refresh the status page (`node "${CLAUDE_PLUGIN_ROOT}/status/status.mjs"`, as `/flow:status` describes) if the session is in the issue's worktree, and offer `/flow:plan <spec-id>`. Do not plan or implement in this skill.
 
 ## Rules
 

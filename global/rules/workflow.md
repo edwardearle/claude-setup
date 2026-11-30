@@ -30,6 +30,11 @@
 - Each phase ends at a gate: tests green, user confirms, commit. Never skip a phase silently.
 - When the work merges, the plan file is deleted in the final commit. Git history keeps it.
 
+### Keeping the user oriented
+
+- On flow work, gate and hand-over messages and PR bodies lead with the goal, where the work stands against it, and what you need from the user. Link to the worktree's `.flow/status.html` (`/flow:status`) rather than pasting plans.
+- Write for someone who has been away for a week: gloss a spec ID or term of art the first time an update uses it, and keep what you did apart from what you need.
+
 ### Backlog
 
 Ideas and requests are not specs, even if they include a suggested spec, that is not to be taken as is, but rather a draft that serves as a starting point. Keep them in the project's issue tracker. Something becomes a spec when you decide to build it.

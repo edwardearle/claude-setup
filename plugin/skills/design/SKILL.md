@@ -21,7 +21,7 @@ Design that happened before Claude was involved (a proposal document, a Figma fi
 4. **Assess.** Mark each checklist item `ready`, `gap` or `deferred` (with the reason). One line of evidence per item. Do not pad a thin issue with invented detail: an assumption you make is a gap until the user confirms it.
 5. **Decide the size.** Using the breakdown rules in READINESS.md: one slice, several slices of one design, or an outcome whose parts each need their own design.
 6. **Close the gaps with the user.** Put every open question into one `AskUserQuestion` call with concrete options. Repeat only if the answers open new questions that change the shape of the work.
-7. **Record.** Write the design section and the pass comment (formats in READINESS.md). Show both to the user and post only on their approval. For an outcome, propose the sub-issues as a list first, then create and link them on approval. If the project uses a board, the design is ready and the issue is in New, move it to Ready. Never move an issue back from In Progress or Done.
+7. **Record.** Write the design section, including its one-sentence `Goal:` line, and the pass comment (formats in READINESS.md). Show both to the user and post only on their approval. For an outcome, propose the sub-issues as a list first, then create and link them on approval. If the project uses a board, the design is ready and the issue is in New, move it to Ready. Never move an issue back from In Progress or Done.
 8. **Hand over.** Ready: give the next command, `/flow:pickup <N>` if the project uses a board, otherwise one `/flow:spec` line per spec in the first slice. Not ready: say what is missing and who can answer it. Do not start a spec.
 
 ## When nobody can answer

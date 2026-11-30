@@ -21,7 +21,7 @@ If the `github-projects-v2` skill is installed, use its scripts (`show-board.sh`
 
 ## Work out where the issue is
 
-Read the issue with its comments, `git fetch`, and look for the branch locally and on the remote: `<N>-*`, or a branch from before that naming, found through an open PR that references the issue or, for an issue already In Progress, by asking which unmerged branch holds the work. Never create a second branch for work that already has one. If the branch is checked out in a worktree (`git worktree list`), move the session into it with `EnterWorktree` before handing over, wherever that worktree is. If it has none, give it one as the source-control rules set out. Then find the first row that matches and enter there. State the stage in one line so the user can correct you.
+Read the issue with its comments, `git fetch`, and look for the branch locally and on the remote: `<N>-*`, or a branch from before that naming, found through an open PR that references the issue or, for an issue already In Progress, by asking which unmerged branch holds the work. Never create a second branch for work that already has one. If the branch is checked out in a worktree (`git worktree list`), move the session into it with `EnterWorktree` before handing over, wherever that worktree is. If it has none, give it one as the source-control rules set out. Then find the first row that matches and enter there. State the stage in one line so the user can correct you. Whenever the session is in the issue's worktree, end the hand-over by refreshing the status page (`node "${CLAUDE_PLUGIN_ROOT}/status/status.mjs"`, as `/flow:status` describes) and giving its three lines and link.
 
 | Evidence | Stage | Next |
 |---|---|---|
