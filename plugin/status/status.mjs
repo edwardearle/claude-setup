@@ -4,7 +4,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, appendFileSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ISSUE_FIELDS = 'number title state stateReason url body repository { nameWithOwner } subIssuesSummary { total completed percentCompleted }';
@@ -33,8 +33,7 @@ function main(args) {
   writeFileSync(out, template.replace('/*STATUS_DATA*/null', () => JSON.stringify(data).replace(/</g, '\\u003c')));
 
   for (const warning of data.warnings ?? []) console.error(`warning: ${warning}`);
-  console.log(summary(data.orientation));
-  console.log(`\n${out}`);
+  console.log(summary(data.orientation, relative(process.cwd(), out).replace(/\\/g, '/')));
 }
 
 function parseArgs(argv) {
@@ -412,18 +411,22 @@ function needsYou(d, plan, phase) {
   const open = d.prs.filter(pr => pr.state === 'OPEN');
   const readiness = d.issue.design?.readiness;
   const unspecced = (d.issue.slices ?? []).find(s => s.state !== 'done')?.specs.filter(s => s.status === 'missing' || s.status === 'draft') ?? [];
+  const unproposed = d.branchState.ahead > 0 && !d.prs.some(pr => pr.headRefName === d.repo.branch);
   if (open.length) needs.push(`Review and merge ${open.map(pr => `PR #${pr.number}`).join(', ')}`);
+  else if (unproposed) needs.push(`The work on ${d.repo.branch} has no pull request yet: ask for one when you are ready`);
   else if (!readiness || !/^ready/i.test(readiness)) needs.push(`The design is not ready yet: run /flow:design ${d.issue.number}`);
   else if (unspecced.length) needs.push(`Write the specs: ${unspecced.map(s => `/flow:spec ${s.id}`).join(', ')}`);
   else needs.push(`There is no plan on this branch yet: run /flow:pickup ${d.issue.number} for the next step`);
   return needs;
 }
 
-function summary(o) {
-  if (!o.goal) return `No issue found for branch ${o.branch || '(detached)'}`;
+function summary(o, page) {
+  const link = `Page:  ${page}#${o.where.at(-1)?.anchor ?? 'overview'}`;
+  if (!o.goal) return [`No issue found for branch ${o.branch || '(detached)'}`, link].join('\n');
   return [
     `Goal:  ${o.goal.text} (#${o.goal.number})`,
     `Where: ${o.where.map(w => w.label).join(' > ')}`,
     `Needs: ${o.needs.length ? o.needs.join('; ') : 'nothing from you'}`,
+    link,
   ].join('\n');
 }
