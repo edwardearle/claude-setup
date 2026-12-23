@@ -4,12 +4,12 @@ Rankings are 1-10, higher is better, with the exception of cost where lower is b
 
 | Model | Cost | Intelligence | Taste | How to reach it |
 |-------|------|--------------|-------|-----------------|
-| Haiku 4.5 | 1 | 2 | 3 | `Agent` with `model: "haiku"` |
-| Sonnet 5 | 3 | 5 | 6 | `Agent` with `model: "sonnet"` |
-| Opus 5.5 | 5 | 9 | 8 | `Agent` with `model: "opus"`, or the main session |
-| Fable 5.1 | 9 | 10 | 9 | `Agent` with `model: "fable"` |
-| GPT-6.1 Sol via Codex | 6 | 7 | 5 | `codex exec` through Bash, **only when `codex` is on PATH** |
-| GPT-6 Astra via Codex | 10 | 9 | 7 (9 for SVG) | `codex exec` through Bash, **only when `codex` is on PATH** |
+| Haiku 5.5 | 1 | 2 | 3 | `Agent` with `model: "haiku"` |
+| Sonnet 5.6 | 3 | 5 | 6 | `Agent` with `model: "sonnet"` |
+| Opus 5.6 | 5 | 9 | 8 | `Agent` with `model: "opus"`, or the main session |
+| Fable 5.2 | 9 | 10 | 9 | `Agent` with `model: "fable"` |
+| GPT-6.2 Sol via Codex | 6 | 7 | 5 | `codex exec` through Bash, **only when `codex` is on PATH** |
+| GPT-6.3 Astra via Codex | 10 | 9 | 7 (9 for SVG) | `codex exec` through Bash, **only when `codex` is on PATH** |
 
 ### Roles
 
@@ -25,7 +25,7 @@ Skills and agents name a role, never a model. This table is the only place a rol
 | **Illustrator** | Drawing an SVG, static or animated | Astra via Codex | Fable, then Opus, saying first that Codex is unavailable |
 | **Checker** | Comparison jobs: is this document still true, which scenarios have tests | Sonnet at low or medium effort | None. It reports; it never rewrites |
 | **Reviewer** | Claude review of a diff against its specs | Small change, or meaningful change alongside the cross-family reviewer: Sonnet, or Opus if this session is Sonnet. Meaningful change without it: Fable if this session is Opus, otherwise Opus | If the cross-family reviewer fails on a meaningful change, also launch the reviewer for a meaningful change without it, unless that is the model already reviewing, and keep both reports |
-| **Cross-family reviewer** | The primary review of a meaningful change, from a different lineage | GPT-6.1 Sol via Codex, pinned with `-m gpt-6.1-sol`, briefed and run by a thin Sonnet agent at low effort | Skipped when `codex` is not on PATH. Never used for a small change |
+| **Cross-family reviewer** | The primary review of a meaningful change, from a different lineage | GPT-6.2 Sol via Codex, pinned with `-m gpt-6.2-sol`, briefed and run by a thin Sonnet agent at low effort | Skipped when `codex` is not on PATH. Never used for a small change |
 
 The agents with a model in their frontmatter follow this table: `flow:docs-checker` and `flow:spec-checker` are checkers; `flow:reviewer` defaults to Opus but `/flow:review` always launches it with the reviewer role's model.
 
@@ -56,7 +56,7 @@ Anything else goes to Claude. If you find yourself briefing Codex because the wo
 ### Mechanics
 
 - Claude models: the `Agent` tool's `model` parameter. Independent agents go in one message so they run in parallel.
-- Codex: `codex exec "<self-contained prompt>"` via Bash from the working directory. For review or investigation use `codex exec -s read-only "<prompt>"`. Which model that reaches is whatever Codex is configured to default to; where the choice matters, pin it with `-m`, e.g. `-m gpt-6-astra`. Codex has none of this session's context, so the prompt must carry the spec, the constraints and the acceptance criteria.
+- Codex: `codex exec "<self-contained prompt>"` via Bash from the working directory. For review or investigation use `codex exec -s read-only "<prompt>"`. Which model that reaches is whatever Codex is configured to default to; where the choice matters, pin it with `-m`, e.g. `-m gpt-6.3-astra`. Codex has none of this session's context, so the prompt must carry the spec, the constraints and the acceptance criteria.
 - Keep Codex output out of the main context: spawn the cross-family reviewer's thin wrapper agent, whose job is to write the self-contained prompt, run `codex exec`. Use `schema` on the prompt wrapper to get structured output.
 - Always label these agents with a `gpt-6:` prefix so that it is clear that the real agent is codex rather than the wrapper's claude model
 - Codex runs on plan credits until they are gone, then `codex exec --profile api` bills the card. One more reason not to spend it on work the executor would have done.
